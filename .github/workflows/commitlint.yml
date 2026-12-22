@@ -3,13 +3,14 @@ run-name: commitlint by @${{ github.actor }}
 
 on:
   pull_request:
-    types: [ opened, reopened, edited, synchronize ]
+    types: [ opened, reopened, edited, synchronize, labeled, unlabeled ]
   push:
     branches: [ main ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'edited' }}
+  # Title and label changes skip check-commits, so they must not cancel a run that includes it
+  cancel-in-progress: ${{ contains(fromJSON('["opened", "reopened", "synchronize"]'), github.event.action) }}
 
 env:
   # renovate: datasource=npm depName=@commitlint/cli
@@ -17,7 +18,7 @@ env:
 
 jobs:
   check-commits:
-    if: github.event_name == 'push' || github.event_name == 'pull_request' && github.event.action != 'edited'
+    if: github.event_name == 'push' || contains(fromJSON('["opened", "reopened", "synchronize"]'), github.event.action)
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -51,3 +52,41 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$TITLE" | npx commitlint --extends @commitlint/config-conventional --verbose
+
+  # The release notes group PRs by this label
+  check-pr-label:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Label the PR with the type in its title
+        # PRs from forks get a read-only token
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          type=$(printf '%s\n' "$TITLE" | sed -nE 's/^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]*\))?!?: .*/\1/p')
+
+          gh pr view "$NUMBER" --json labels --jq '.labels[].name | select(startswith("type: "))' |
+            while read -r label; do
+              if [ "$label" != "type: $type" ]; then
+                gh pr edit "$NUMBER" --remove-label "$label"
+              fi
+            done
+
+          if [ -n "$type" ]; then
+            gh pr edit "$NUMBER" --add-label "type: $type"
+          fi
+
+      - name: Check PR label
+        run: |
+          labels=$(gh pr view "$NUMBER" --json labels --jq '.labels[].name | select(startswith("type: "))')
+          if [ -z "$labels" ]; then
+            echo "::error::Add a 'type: ' label that matches the PR title, such as 'type: feat'."
+            exit 1
+          fi
