@@ -58,6 +58,6 @@ jobs:
       pull-requests: write
     steps:
       # Opens or updates the release PR, and releases it once merged.
-      # Workflows on PRs opened by GITHUB_TOKEN wait for approval, approve them to run checks on the release PR.
+      # Workflows on PRs opened by GITHUB_TOKEN wait for approval, approve them to run checks.
       - name: Release
         uses: googleapis/release-please-action@v5.0.0
