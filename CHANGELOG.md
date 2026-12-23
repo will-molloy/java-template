@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.6 (2026-12-23)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 👷 CI
+* ci: list only PRs in the changelog by @will-molloy in https://github.com/will-molloy/java-template/pull/287
+### 🔧 Miscellaneous
+* ci: fetch only commit history in check-commits by @will-molloy in https://github.com/will-molloy/java-template/pull/281
+* chore: add renovate minimum release age and regenerate gradle wrapper by @will-molloy in https://github.com/will-molloy/java-template/pull/283
+* ci: turn off Codecov's report age check by @will-molloy in https://github.com/will-molloy/java-template/pull/286
+
+
+**Full Changelog**: https://github.com/will-molloy/java-template/compare/v1.2.5...v1.2.6
+
 ## 1.2.5 (2026-11-27)
 
 ## What's Changed
