@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # renovate: datasource=npm depName=@commitlint/cli
-  COMMITLINT_VERSION: 21.2.4
+  COMMITLINT_VERSION: 21.3.0
 
 jobs:
   check-commits:
